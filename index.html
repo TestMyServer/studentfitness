@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Wellness</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="icon.png" type="image/png">
+
+<!-- Chart.js library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #e9f0f7;
+}
+
+.app {
+    max-width: 400px;
+    margin: 20px auto;
+    background: #fff;
+    min-height: 90vh;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    border-radius: 12px;
+    overflow: hidden;
+    padding-bottom: 60px; /* space for nav */
+}
+
+header {
+    background: #4CAF50;
+    color: white;
+    padding: 18px;
+    text-align: center;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-bottom: 1px solid #3e8e41;
+}
+
+header img {
+    width: 32px;
+    height: 32px;
+}
+
+/* Form Styles */
+section {
+    padding: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: bold;
+    color: #333;
+}
+
+input {
+    width: 100%;
+    padding: 12px 10px;
+    font-size: 16px;
+    margin-bottom: 15px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    box-sizing: border-box;
+    transition: 0.3s;
+}
+
+input:focus {
+    border-color: #4CAF50;
+    box-shadow: 0 0 5px rgba(76, 175, 80, 0.5);
+    outline: none;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    background: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: 0.3s;
+    margin-bottom: 10px;
+}
+
+button:hover {
+    background: #45a049;
+}
+
+/* Card style for dashboard */
+.card {
+    background: #f9f9f9;
+    padding: 18px;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    text-align: center;
+}
+
+.hidden { display: none; }
+
+/* Navigation */
+nav {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    background: #eee;
+    border-top: 1px solid #ccc;
+}
+
+nav button {
+    flex: 1;
+    border-radius: 0;
+    background: #ddd;
+    color: #333;
+    font-weight: bold;
+    padding: 14px 0;
+    transition: 0.3s;
+}
+
+nav button:hover {
+    background: #ccc;
+}
+
+/* Logout Button */
+#logoutBtn {
+    background: #f44336;
+}
+
+#logoutBtn:hover {
+    background: #e53935;
+}
+
+/* Footer Text */
+.footer-text {
+    font-size: 12px;
+    color: #888;
+    text-align: center;
+    margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+    <img src="icon.png" alt="App Icon">
+    <span>Student Wellness</span>
+</header>
+
+<!-- LOGIN -->
+<section id="auth">
+    <h3>Login</h3>
+    <label>Username</label>
+    <input id="username" autocomplete="off" required>
+    <label>Password</label>
+    <input id="password" type="password" required>
+    <button onclick="login()">Login</button>
+    <p style="font-size:12px;color:#555;">Default: <b>test</b> / <b>test</b></p>
+    <p style="font-size:14px;color:#555;text-align:center;">
+        Don't have an account? <a href="#" onclick="toggleRegister(true)">Register</a>
+    </p>
+    <p class="footer-text">User Experience and Mobile Application</p>
+</section>
+
+<!-- REGISTER -->
+<section id="register" class="hidden">
+    <h3>Register</h3>
+    <label>Username</label>
+    <input id="regUsername" required>
+    <label>Password</label>
+    <input id="regPassword" type="password" required>
+    <button onclick="register()">Register</button>
+    <p style="font-size:14px;color:#555;text-align:center;">
+        Already have an account? <a href="#" onclick="toggleRegister(false)">Login</a>
+    </p>
+    <p class="footer-text">User Experience and Mobile Application</p>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="hidden">
+    <h3>Dashboard</h3>
+
+    <!-- Wellness Chart -->
+    <div class="card">
+        <h4>Wellness Metrics</h4>
+        <canvas id="wellnessChart"></canvas>
+    </div>
+
+    <!-- Innovation Chart -->
+    <div class="card">
+        <h4>Innovation Progress</h4>
+        <canvas id="innovationChart"></canvas>
+    </div>
+
+    <div class="card">🎯 Goal: <span id="goalVal">Not set</span></div>
+    <button id="logoutBtn" onclick="logout()">Logout</button>
+</section>
+
+<!-- TRACKING -->
+<section id="tracking" class="hidden">
+    <h3>Wellness Tracking</h3>
+    <label>Sleep (hours)</label>
+    <input id="sleep" type="number" min="0" required>
+    <label>Exercise (minutes)</label>
+    <input id="exercise" type="number" min="0" required>
+    <label>Diet (1–10)</label>
+    <input id="diet" type="number" min="1" max="10" required>
+    <label>Stress (1–10)</label>
+    <input id="stress" type="number" min="1" max="10" required>
+    <button onclick="saveTracking()">Save</button>
+</section>
+
+<!-- GOALS -->
+<section id="goals" class="hidden">
+    <h3>Goal Setting</h3>
+    <label>Enter daily wellness goal</label>
+    <input id="goal" required>
+    <button onclick="saveGoal()">Save Goal</button>
+</section>
+
+<!-- Navigation -->
+<nav class="hidden" id="nav">
+    <button onclick="show('dashboard')">🏠 Dashboard</button>
+    <button onclick="show('tracking')">📊 Track</button>
+    <button onclick="show('goals')">🎯 Goals</button>
+</nav>
+
+</div>
+
+<script>
+// Default login
+const DEFAULT_USER = "test";
+const DEFAULT_PASS = "test";
+
+// Sample wellness data
+const SAMPLE_DATA = {
+    sleep: 7,
+    exercise: 30,
+    diet: 7,
+    stress: 4,
+    goal: "Stay healthy and active"
+};
+
+// Sample innovation data
+const SAMPLE_INNOVATION = [3, 5, 6, 7, 8, 7, 9];
+
+// Toggle registration/login view
+function toggleRegister(showRegister) {
+    document.getElementById('auth').classList.toggle("hidden", showRegister);
+    document.getElementById('register').classList.toggle("hidden", !showRegister);
+}
+
+// Register function
+function register() {
+    const u = document.getElementById('regUsername').value.trim();
+    const p = document.getElementById('regPassword').value.trim();
+    if (!u || !p) { alert("Enter username and password"); return; }
+    localStorage.setItem("user", u);
+    localStorage.setItem("pass", p);
+
+    // Initialize sample data for new user
+    localStorage.setItem("sleep", SAMPLE_DATA.sleep);
+    localStorage.setItem("exercise", SAMPLE_DATA.exercise);
+    localStorage.setItem("diet", SAMPLE_DATA.diet);
+    localStorage.setItem("stress", SAMPLE_DATA.stress);
+    localStorage.setItem("goal", SAMPLE_DATA.goal);
+
+    alert("Registration successful! Sample data loaded. Login now.");
+    toggleRegister(false);
+}
+
+// Login function
+function login() {
+    const userInput = document.getElementById('username').value.trim();
+    const passInput = document.getElementById('password').value.trim();
+
+    if ((userInput === DEFAULT_USER && passInput === DEFAULT_PASS) ||
+        (userInput === localStorage.getItem("user") && passInput === localStorage.getItem("pass"))) {
+
+        // Initialize sample data if nothing is stored yet
+        if (!localStorage.getItem("sleep")) localStorage.setItem("sleep", SAMPLE_DATA.sleep);
+        if (!localStorage.getItem("exercise")) localStorage.setItem("exercise", SAMPLE_DATA.exercise);
+        if (!localStorage.getItem("diet")) localStorage.setItem("diet", SAMPLE_DATA.diet);
+        if (!localStorage.getItem("stress")) localStorage.setItem("stress", SAMPLE_DATA.stress);
+        if (!localStorage.getItem("goal")) localStorage.setItem("goal", SAMPLE_DATA.goal);
+
+        document.getElementById('auth').classList.add("hidden");
+        document.getElementById('register').classList.add("hidden");
+        document.getElementById('dashboard').classList.remove("hidden");
+        document.getElementById('nav').classList.remove("hidden");
+
+        // Pre-fill tracking fields with stored data
+        document.getElementById('sleep').value = localStorage.getItem("sleep");
+        document.getElementById('exercise').value = localStorage.getItem("exercise");
+        document.getElementById('diet').value = localStorage.getItem("diet");
+        document.getElementById('stress').value = localStorage.getItem("stress");
+        document.getElementById('goal').value = localStorage.getItem("goal");
+
+        drawData();
+        drawChart();
+    } else {
+        alert("Invalid login! Use username: test / password: test or register");
+    }
+}
+
+// Logout
+function logout() {
+    document.getElementById('dashboard').classList.add("hidden");
+    document.getElementById('nav').classList.add("hidden");
+    document.getElementById('auth').classList.remove("hidden");
+    document.getElementById('username').value = "";
+    document.getElementById('password').value = "";
+}
+
+// Navigation
+function show(section) {
+    document.getElementById('dashboard').classList.add("hidden");
+    document.getElementById('tracking').classList.add("hidden");
+    document.getElementById('goals').classList.add("hidden");
+    document.getElementById(section).classList.remove("hidden");
+    if(section === "dashboard") drawChart();
+}
+
+// Save tracking data
+function saveTracking() {
+    localStorage.setItem("sleep", document.getElementById('sleep').value || 0);
+    localStorage.setItem("exercise", document.getElementById('exercise').value || 0);
+    localStorage.setItem("diet", document.getElementById('diet').value || 0);
+    localStorage.setItem("stress", document.getElementById('stress').value || 0);
+    alert("Wellness data saved!");
+    drawChart();
+}
+
+// Save goal
+function saveGoal() {
+    localStorage.setItem("goal", document.getElementById('goal').value || "Not set");
+    alert("Goal saved!");
+    drawData();
+}
+
+// Load goal
+function drawData() {
+    document.getElementById("goalVal").textContent = localStorage.getItem("goal") || "Not set";
+}
+
+// Draw innovation chart
+function drawInnovationChart() {
+    const ctx = document.getElementById('innovationChart').getContext('2d');
+    if(window.innovationChartInstance){
+        window.innovationChartInstance.data.datasets[0].data = SAMPLE_INNOVATION;
+        window.innovationChartInstance.update();
+        return;
+    }
+    window.innovationChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            datasets: [{
+                label: 'Innovation Score',
+                data: SAMPLE_INNOVATION,
+                borderColor: 'rgba(255, 159, 64, 1)',
+                backgroundColor: 'rgba(255, 159, 64, 0.2)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 5,
+                pointBackgroundColor: 'rgba(255, 159, 64, 1)'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, max: 10 },
+                x: { title: { display: true, text: 'Day of the Week' } }
+            }
+        }
+    });
+}
+
+// Draw wellness chart
+function drawChart() {
+    const ctx = document.getElementById('wellnessChart').getContext('2d');
+    const sleepVal = parseInt(localStorage.getItem("sleep") || 0);
+    const exerciseVal = parseInt(localStorage.getItem("exercise") || 0);
+    const dietVal = parseInt(localStorage.getItem("diet") || 0);
+    const stressVal = parseInt(localStorage.getItem("stress") || 0);
+
+    if(window.wellnessChartInstance) {
+        window.wellnessChartInstance.data.datasets[0].data = [sleepVal, exerciseVal, dietVal, stressVal];
+        window.wellnessChartInstance.update();
+    } else {
+        window.wellnessChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Sleep (hrs)', 'Exercise (min)', 'Diet (1-10)', 'Stress (1-10)'],
+                datasets: [{
+                    label: 'Wellness Metrics',
+                    data: [sleepVal, exerciseVal, dietVal, stressVal],
+                    backgroundColor: [
+                        'rgba(75, 192, 192, 0.7)',
+                        'rgba(255, 159, 64, 0.7)',
+                        'rgba(153, 102, 255, 0.7)',
+                        'rgba(255, 99, 132, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgba(75, 192, 192, 1)',
+                        'rgba(255, 159, 64, 1)',
+                        'rgba(153, 102, 255, 1)',
+                        'rgba(255, 99, 132, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: { y: { beginAtZero: true } },
+                responsive: true,
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    // Draw the innovation chart too
+    drawInnovationChart();
+}
+</script>
+
+</body>
+</html>
